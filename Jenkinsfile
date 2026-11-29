@@ -1,37 +1,43 @@
-
 pipeline {
-    agent any
+agent any
 
-    stages {
+stages {
+stage('SCM Synchronization') {
+steps {
+echo ' Pulling latest code changes from Git repository...'
+checkout scm
+}
+}
 
-        stage('Checkout') {
-            steps {
-                echo 'Checking out source code'
-            }
-        }
+stage('Static Verification') {
 
-        stage('Compile') {
-            steps {
-                echo 'Compiling Java program'
-                bat 'javac HelloWorld.java'
-            }
-        }
+steps {
+echo ' Checking Maven project layout rules...'
+bat 'mvn validate'
+}
+}
 
-        stage('Run') {
-            steps {
-                echo 'Executing Java program'
-                bat 'java HelloWorld'
-            }
-        }
-    }
+stage('Compilation & Automated Testing') {
+steps {
+echo ' Compiling class layers and verifying test logic stability...'
+bat 'mvn clean package'
+}
+post {
+always {
+echo ' Publishing Unit Test trends to Jenkins Dashboard...'
+junit '**/target/surefire-reports/*.xml'
+}
+}
+}
+}
 
-    post {
-        success {
-            echo 'Build Successful!'
-        }
-
-        failure {
-            echo 'Build Failed!'
-        }
-    }
+post {
+success {
+echo ' CI Pipeline completed flawlessly! Code stability confirmed.'
+}
+failure {
+echo ' CI Pipeline broken. Check console logs for build failures or breaking test
+regressions.'
+}
+}
 }
