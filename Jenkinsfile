@@ -1,43 +1,54 @@
 pipeline {
-agent any
+    agent any
 
-stages {
-stage('SCM Synchronization') {
+    tools {
+        jdk 'JDK 25'
+        maven 'Maven-3.10'
+    }
+
+    stages {
+        stage('SCM Synchronization') {
+            steps {
+                echo 'Fetching source code from GitHub'
+                checkout scm
+            }
+        }
+
+        stage('Static Verification') {
+            steps {
+                echo 'Validating Maven project'
+                bat 'mvn validate'
+            }
+        }
+
+        stage('Compilation & Automated Testing') {
+            steps {
+                echo 'Compiling and executing JUnit tests'
+                bat 'mvn clean package'
+            }
+            post {
+                always {
+                    junit '**/target/surefire-reports/*.xml'
+                }
+            }
+        }
+
+        stage('SonarQube Analysis') {
 steps {
-echo ' Pulling latest code changes from Git repository...'
-checkout scm
-}
-}
+                echo 'Starting SonarQube analysis'
+                withSonarQubeEnv('SonarQube-Local') {
+                    bat 'mvn sonar:sonar'
+                }
+            }
+        }
+    }
 
-stage('Static Verification') {
-
-steps {
-echo ' Checking Maven project layout rules...'
-bat 'mvn validate'
-}
-}
-
-stage('Compilation & Automated Testing') {
-steps {
-echo ' Compiling class layers and verifying test logic stability...'
-bat 'mvn clean package'
-}
-post {
-always {
-echo ' Publishing Unit Test trends to Jenkins Dashboard...'
-junit '**/target/surefire-reports/*.xml'
-}
-}
-}
-}
-
-post {
-success {
-echo ' CI Pipeline completed flawlessly! Code stability confirmed.'
-}
-failure {
-echo ' CI Pipeline broken. Check console logs for build failures or breaking test
-regressions.'
-}
-}
+    post {
+        success {
+            echo 'Build and SonarQube analysis completed!'
+        }
+        failure {
+            echo 'Pipeline failed. Check Console Output.'
+        }
+    }
 }
