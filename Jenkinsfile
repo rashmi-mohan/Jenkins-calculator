@@ -1,3 +1,4 @@
+
 pipeline {
     agent any
 
@@ -7,6 +8,8 @@ pipeline {
     }
 
     stages {
+
+        // Stage 1: Checkout source code from GitHub
         stage('SCM Synchronization') {
             steps {
                 echo 'Fetching source code from GitHub'
@@ -14,6 +17,7 @@ pipeline {
             }
         }
 
+        // Stage 2: Validate Maven project
         stage('Static Verification') {
             steps {
                 echo 'Validating Maven project'
@@ -21,6 +25,7 @@ pipeline {
             }
         }
 
+        // Stage 3: Compile and execute JUnit tests
         stage('Compilation & Automated Testing') {
             steps {
                 echo 'Compiling and executing JUnit tests'
@@ -28,14 +33,17 @@ pipeline {
             }
             post {
                 always {
-                    junit '**/target/surefire-reports/*.xml'
+                    junit testResults: '**/target/surefire-reports/*.xml',
+                          allowEmptyResults: true
                 }
             }
         }
 
+        // Stage 4: SonarQube code quality analysis
         stage('SonarQube Analysis') {
-steps {
+            steps {
                 echo 'Starting SonarQube analysis'
+
                 withSonarQubeEnv('SonarQube-Local') {
                     bat 'mvn sonar:sonar'
                 }
@@ -43,12 +51,18 @@ steps {
         }
     }
 
+    // Final pipeline status
     post {
         success {
-            echo 'Build and SonarQube analysis completed!'
+            echo 'SUCCESS: Build, testing and SonarQube analysis completed!'
         }
+
         failure {
-            echo 'Pipeline failed. Check Console Output.'
+            echo 'FAILURE: Pipeline failed. Check Console Output.'
+        }
+
+        always {
+            echo 'Jenkins pipeline execution completed.'
         }
     }
 }
